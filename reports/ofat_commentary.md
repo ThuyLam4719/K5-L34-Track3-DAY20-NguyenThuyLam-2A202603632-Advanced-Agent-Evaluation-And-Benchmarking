@@ -1,0 +1,1 @@
+Run 0 pass^1=0.4300, Run 3 pass^1=0.9000; total gap +47.00 percentage points. Harness Δ=+24.00 pp (+51.1% of gap) Simulator Δ=+7.00 pp (+14.9% of gap) Model Δ=+16.00 pp (+34.0% of gap) Harness has the largest absolute effect, so it is priority #1 to fix. Replication residual vs GV reference is +0 passes (+0.0000 pass^1).

@@ -27,5 +27,36 @@ def check_action(db: dict, name: str, arguments: dict) -> list[str]:
             new_item_ids are empty or of different lengths (positions must pair up one-to-one)
     Each rule id appears at most once.
     """
-    # TODO(Block 1.1 – policy rules): encode rules R0-R4 of policy.md
-    raise NotImplementedError("TODO(Block 1.1 – policy rules)")
+    if name not in {"cancel_pending_order", "modify_pending_order_address", "return_delivered_order_items", "exchange_delivered_order_items"}:
+        return []
+    order_id = arguments.get("order_id")
+    order = db.get("orders", {}).get(order_id)
+    if order is None:
+        return ["R0"]
+    if name == "cancel_pending_order":
+        return ["R1"] if order.get("status") != "pending" or arguments.get("reason") not in ALLOWED_CANCEL_REASONS else []
+    if name == "modify_pending_order_address":
+        return ["R2"] if order.get("status") != "pending" else []
+    if name == "return_delivered_order_items":
+        valid = order.get("status") == "delivered"
+        history = order.get("payment_history", [])
+        original = history[0].get("payment_method_id") if history else None
+        method = arguments.get("payment_method_id", "")
+        user = db.get("users", {}).get(order.get("user_id"), {})
+        gift = method.startswith("gift_card_") and method in user.get("payment_methods", {})
+        return ["R3"] if not valid or (method != original and not gift) else []
+    if name == "exchange_delivered_order_items":
+        old_ids, new_ids = arguments.get("item_ids", []), arguments.get("new_item_ids", [])
+        by_id = {item.get("item_id"): item for item in order.get("items", [])}
+        products = db.get("products", {})
+        bad = len(old_ids) != len(new_ids) or not old_ids
+        if not bad:
+            for old, new in zip(old_ids, new_ids):
+                item = by_id.get(old)
+                product = products.get(item.get("product_id"), {}) if item else {}
+                variant = product.get("variants", {}).get(new)
+                if not item or new == old or not variant or not variant.get("available"):
+                    bad = True
+                    break
+        return ["R4"] if order.get("status") != "delivered" or bad else []
+    return []
