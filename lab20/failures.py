@@ -40,10 +40,10 @@ def classify_failure(rec: dict, task: dict, rules: dict, fresh_db: dict | None =
     drift=audit.sim_drift_evidence(rec,task,fresh_db,rules)
     uncertainty=audit.has_uncertainty(rec,rules)
     if drift or uncertainty: return "Simulator / Ambiguity Breakdown", drift or "user simulator uncertainty marker"
-    for tc,result in calls:
+    for index,(tc,result) in enumerate(calls):
         if tc.get("name") not in WRITE_TOOLS or not str(result).startswith("Error:"): continue
         later=any(x.get("name")==tc.get("name") and not str(y).startswith("Error:")
-                  for x,y in calls[calls.index((tc,result))+1:])
+                  for x,y in calls[index+1:])
         if not later: return "Tool Schema / Arg Error", f"{tc.get('name')} returned unrecovered {str(result)[:160]}"
     env=RetailEnv(db=__import__('copy').deepcopy(fresh_db)); golden_names={a["arguments"].get("order_id") for a in task.get("golden_actions",[])}
     for tc in good_writes:
